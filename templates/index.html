@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>GENOME FIREWALL v2.4 — AMR Sentinel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600;700&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0A1118;
+    --surface: #121B24;
+    --surface-raised: #1C2833;
+    --text: #E0F2FF;
+    --text-soft: #94A8C0;
+    --accent: #00E5C0;
+    --accent-glow: #00F5D4;
+    --nt-a: #22C55E;
+    --nt-t: #EF4444;
+    --nt-g: #EAB308;
+    --nt-c: #3B82F6;
+    --gate-pass: #22C55E;
+    --gate-fail: #EF4444;
+    --gate-warn: #F59E0B;
+    --line: #253549;
+    --radius: 8px;
+  }
+
+  * { box-sizing: border-box; }
+  html { color-scheme: dark; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', system-ui, sans-serif;
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+
+  .scanline {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: linear-gradient(transparent 50%, rgba(0, 229, 192, 0.03) 50%);
+    background-size: 100% 4px;
+    pointer-events: none;
+    z-index: 9999;
+    animation: scan 8s linear infinite;
+    opacity: 0.15;
+  }
+
+  @keyframes scan {
+    0% { background-position: 0 0; }
+    100% { background-position: 0 400px; }
+  }
+
+  .shell { 
+    max-width: 1280px; 
+    margin: 0 auto; 
+    padding: 32px 24px 120px; 
+  }
+
+  .masthead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--line);
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .brand-mark {
+    width: 52px;
+    height: 52px;
+    background: radial-gradient(circle at 30% 30%, #00E5C0, #1E90FF);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    box-shadow: 0 0 20px var(--accent);
+  }
+  .brand-text h1 {
+    margin: 0;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 32px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    background: linear-gradient(90deg, #00E5C0, #60A5FA);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .brand-text .version {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 0.15em;
+  }
+  .tagline {
+    margin: 6px 0 0;
+    font-size: 14.5px;
+    color: var(--text-soft);
+  }
+
+  .helix-ticker {
+    margin: 20px 0;
+    height: 42px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+  }
+  .helix {
+    display: flex;
+    width: 100%;
+    animation: helix-scroll 18s linear infinite;
+  }
+  .helix span {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 15px;
+    font-weight: 600;
+    padding: 0 6px;
+  }
+
+  @keyframes helix-scroll {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 360px 1fr;
+    gap: 32px;
+    margin-top: 32px;
+  }
+  @media (max-width: 960px) {
+    .layout { grid-template-columns: 1fr; }
+  }
+
+  .panel {
+    background: var(--surface-raised);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 24px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+  }
+  .panel h2 {
+    margin: 0 0 16px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  .dropzone {
+    margin-top: 20px;
+    border: 2px dashed var(--line);
+    border-radius: var(--radius);
+    padding: 48px 24px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .dropzone:hover, .dropzone.drag {
+    border-color: var(--accent);
+    background: rgba(0, 229, 192, 0.05);
+  }
+
+  .btn {
+    margin-top: 20px;
+    width: 100%;
+    padding: 14px 20px;
+    background: linear-gradient(90deg, var(--accent), #60A5FA);
+    color: #000;
+    font-weight: 600;
+    font-size: 15px;
+    border: none;
+    border-radius: var(--radius);
+    cursor: pointer;
+    box-shadow: 0 0 20px var(--accent);
+  }
+  .btn:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 0 30px var(--accent);
+  }
+
+  .qc-grid, .predictions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 16px;
+    margin: 28px 0;
+  }
+  .predictions { gap: 20px; }
+
+  .pred-card {
+    background: var(--surface-raised);
+    border-radius: var(--radius);
+    overflow: hidden;
+    border: 1px solid var(--line);
+  }
+  .pred-gate { height: 6px; }
+
+  .confidence-bar {
+    height: 6px;
+    background: var(--surface);
+    border-radius: 9999px;
+    overflow: hidden;
+    margin: 12px 0;
+  }
+  .confidence-fill {
+    height: 100%;
+    transition: width 1.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .viz-container {
+    margin: 32px 0;
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 20px;
+    height: 280px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .genome-viz {
+    width: 260px;
+    height: 260px;
+    border: 3px solid var(--accent);
+    border-radius: 50%;
+    position: relative;
+    box-shadow: 0 0 30px var(--accent);
+  }
+  .genome-viz::before {
+    content: '';
+    position: absolute;
+    inset: 20px;
+    border: 2px dashed var(--accent);
+    border-radius: 50%;
+    animation: rotate 25s linear infinite;
+  }
+  @keyframes rotate { to { transform: rotate(360deg); } }
+
+  .empty-state {
+    text-align: center;
+    padding: 100px 40px;
+    color: var(--text-soft);
+  }
+
+  .loader-container {
+    display: none;
+    text-align: center;
+    padding: 100px 40px;
+  }
+
+  .loader {
+    width: 64px;
+    height: 64px;
+    border: 5px solid var(--surface-raised);
+    border-top: 5px solid var(--accent);
+    border-radius: 50%;
+    margin: 0 auto 24px;
+    animation: spin 1s linear infinite;
+    box-shadow: 0 0 15px rgba(0, 229, 192, 0.2);
+  }
+
+  @keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+  }
+
+  .summary-box {
+    background: rgba(0, 229, 192, 0.05);
+    border-left: 4px solid var(--accent);
+    padding: 20px;
+    margin: 24px 0;
+    border-radius: 0 var(--radius) var(--radius) 0;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 14px;
+    white-space: pre-wrap;
+    color: var(--text);
+  }
+</style>
+</head>
+<body>
+
+<div class="scanline"></div>
+
+<div class="shell">
+  <header class="masthead">
+    <div class="brand">
+      <div class="brand-mark">🧬</div>
+      <div class="brand-text">
+        <h1>GENOME FIREWALL</h1>
+        <p class="tagline">Real-time explainable antibiotic resistance prediction from bacterial whole-genome sequences</p>
+      </div>
+    </div>
+  </header>
+
+  <div class="helix-ticker">
+    <div class="helix" id="helix"></div>
+  </div>
+
+  <div class="layout">
+    <aside>
+      <div class="panel">
+        <h2>🔬 Analysis Configuration</h2>
+        <label style="display:block; margin-bottom:8px; font-size:13px; color:var(--text-soft);">Target Organism</label>
+        <select id="species" style="width:100%; padding:12px; background:var(--surface); border:1px solid var(--line); color:var(--text); border-radius:var(--radius);">
+          <option>Escherichia coli</option>
+        </select>
+      </div>
+
+      <div class="panel">
+        <h2>📤 Specimen Intake</h2>
+        <div class="dropzone" id="dropzone">
+          <div style="font-size:42px; margin-bottom:12px;">🧬</div>
+          <div style="font-size:15px; font-weight:600;">Upload Assembled Genome</div>
+          <div style="font-size:13px; color:var(--text-soft); margin-top:8px;">.fasta • .fa • .fna</div>
+        </div>
+        <input type="file" id="file-input" accept=".fasta,.fa,.fna" hidden />
+        <div id="file-chip-holder"></div>
+
+        <button class="btn" id="analyze-btn" disabled>RUN SCREENING</button>
+        <button class="btn" id="demo-btn" style="background:#0ea5e9; color:white; margin-top:8px;">RUN DEMO</button>
+        <button class="btn" id="reset-btn" style="display:none; background:#334155; color:white;">NEW GENOME</button>
+      </div>
+    </aside>
+
+    <main id="main-panel">
+      <div id="empty-state" class="empty-state">
+        <div style="font-size:64px; margin-bottom:24px; opacity:0.6;">🧬</div>
+        <h2 style="font-size:22px;">No genome loaded</h2>
+        <p>Upload an assembled bacterial genome to trigger the resistance prediction engine.</p>
+      </div>
+
+      <div id="loader-state" class="loader-container">
+        <div class="loader"></div>
+        <h2 style="font-size:22px; color:var(--accent);">Analysing Genome...</h2>
+        <p style="color:var(--text-soft);">Running AMR screening and resistance prediction models.</p>
+      </div>
+
+      <div id="report" style="display:none;">
+        <div class="report-header" style="background:linear-gradient(135deg, var(--surface-raised), #1C2833); border:1px solid var(--line); padding:24px; border-radius:var(--radius); margin-bottom:28px;">
+          <div style="font-family:monospace; color:var(--accent);">SAMPLE-EC-2026-07-19 • 5.12 Mbp • GC 50.8%</div>
+          <h2 style="margin:12px 0 4px; font-size:24px;">Escherichia coli strain EC-47</h2>
+        </div>
+
+        <h3 style="margin:0 0 16px; color:var(--accent);">AI ANALYSIS SUMMARY</h3>
+        <div id="summary-content" class="summary-box"></div>
+
+        <h3 style="margin:0 0 16px; color:var(--accent);">QUALITY CHECKPOINTS</h3>
+        <div class="qc-grid">
+          <div class="qc-card" style="background:var(--surface); padding:16px; border-radius:var(--radius);">
+            <strong>Assembly Completeness</strong><br>
+            <span style="font-size:28px; color:var(--gate-pass);">99.4%</span>
+          </div>
+        </div>
+
+        <div class="viz-container">
+          <div class="genome-viz" id="viz"></div>
+        </div>
+
+        <div id="image-container" style="display:none; margin:32px 0; background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:20px; text-align:center;">
+          <h3 style="margin:0 0 16px; color:var(--accent);">GENOME VISUALIZATION</h3>
+          <img id="result-image" style="max-width:100%; height:auto; border-radius:var(--radius); border:2px solid var(--line);" alt="Genome visualization" />
+        </div>
+
+        <h3 style="margin:32px 0 16px; color:var(--accent);">ANTIBIOTIC RESPONSE PREDICTIONS</h3>
+        <div class="predictions" id="predictions-container"></div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script>
+// Ticker setup
+const helix = document.getElementById('helix');
+for (let i = 0; i < 120; i++) {
+  const span = document.createElement('span');
+  span.textContent = 'ATGC'[Math.floor(Math.random()*4)];
+  helix.appendChild(span);
+}
+helix.innerHTML += helix.innerHTML;
+
+let selectedFile = null;
+const FLASK_URL = '/upload';
+
+const dropzone = document.getElementById('dropzone');
+const fileInput = document.getElementById('file-input');
+const analyzeBtn = document.getElementById('analyze-btn');
+const resetBtn = document.getElementById('reset-btn');
+const demoBtn = document.getElementById('demo-btn');
+
+dropzone.addEventListener('click', () => fileInput.click());
+
+fileInput.addEventListener('change', e => {
+  if (e.target.files[0]) {
+    selectedFile = e.target.files[0];
+    document.getElementById('file-chip-holder').innerHTML = `
+      <div style="margin-top:16px; padding:12px; background:var(--surface); border:1px solid var(--accent); border-radius:8px; font-family:monospace; font-size:13px;">
+        📄 ${selectedFile.name} (${(selectedFile.size / 1024).toFixed(1)} KB)
+      </div>`;
+    analyzeBtn.disabled = false;
+  }
+});
+
+demoBtn.addEventListener('click', async () => {
+  demoBtn.textContent = "INITIALIZING DEMO...";
+  demoBtn.disabled = true;
+  analyzeBtn.disabled = true;
+
+  document.getElementById('empty-state').style.display = 'none';
+  document.getElementById('loader-state').style.display = 'block';
+  document.getElementById('report').style.display = 'none';
+
+  try {
+    const response = await fetch('/demo', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      }
+    });
+
+    const result = await response.json();
+
+    if (response.ok) {
+      console.log("Demo Success:", result);
+      document.getElementById('loader-state').style.display = 'none';
+      
+      if (result.summary) {
+        document.getElementById('summary-content').textContent = result.summary;
+      }
+      
+      if (result.result_folder && result.image_file) {
+        const imageUrl = `/results/${result.result_folder}/${result.image_file}`;
+        document.getElementById('result-image').src = imageUrl;
+        document.getElementById('image-container').style.display = 'block';
+      }
+      
+      document.getElementById('report').style.display = 'block';
+      resetBtn.style.display = 'block';
+      analyzeBtn.style.display = 'none';
+      demoBtn.style.display = 'none';
+    } else {
+      alert(`Demo Error: ${result.error || 'Processing failed'}`);
+      document.getElementById('loader-state').style.display = 'none';
+      document.getElementById('empty-state').style.display = 'block';
+    }
+  } catch (err) {
+    console.error("Demo failed:", err);
+    alert(`Connection to backend failed: ${err.message}`);
+    document.getElementById('loader-state').style.display = 'none';
+    document.getElementById('empty-state').style.display = 'block';
+  } finally {
+    demoBtn.textContent = "RUN DEMO";
+    demoBtn.disabled = false;
+    analyzeBtn.disabled = selectedFile === null;
+  }
+});
+
+analyzeBtn.addEventListener('click', () => {
+  if (!selectedFile) return;
+
+  analyzeBtn.textContent = "READING FILE & SCREENING...";
+  analyzeBtn.disabled = true;
+
+  const reader = new FileReader();
+  
+  // This triggers once the browser finishes reading the file into memory as text
+  reader.onload = async (event) => {
+    const fileContentString = event.target.result;
+    
+    document.getElementById('empty-state').style.display = 'none';
+    document.getElementById('loader-state').style.display = 'block';
+    document.getElementById('report').style.display = 'none';
+
+    try {
+      const response = await fetch(FLASK_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          filename: selectedFile.name,
+          sequence_data: fileContentString
+        })
+      });
+
+      const result = await response.json();
+
+      if (response.ok) {
+        console.log("Success:", result);
+        document.getElementById('loader-state').style.display = 'none';
+        
+        if (result.summary) {
+          document.getElementById('summary-content').textContent = result.summary;
+        }
+        
+        if (result.result_folder && result.image_file) {
+          const imageUrl = `/results/${result.result_folder}/${result.image_file}`;
+          document.getElementById('result-image').src = imageUrl;
+          document.getElementById('image-container').style.display = 'block';
+        }
+        
+        document.getElementById('report').style.display = 'block';
+        resetBtn.style.display = 'block';
+        analyzeBtn.style.display = 'none';
+      } else {
+        alert(`Error: ${result.error || 'Processing failed'}`);
+        document.getElementById('loader-state').style.display = 'none';
+        document.getElementById('empty-state').style.display = 'block';
+      }
+    } catch (err) {
+      console.error("Connection failed:", err);
+      alert(`Connection to backend failed: ${err.message}`);
+      document.getElementById('loader-state').style.display = 'none';
+      document.getElementById('empty-state').style.display = 'block';
+    } finally {
+      analyzeBtn.textContent = "RUN SCREENING";
+      analyzeBtn.disabled = false;
+    }
+  };
+
+  reader.onerror = () => {
+    alert("Failed to read the file locally.");
+    analyzeBtn.textContent = "RUN SCREENING";
+    analyzeBtn.disabled = false;
+  };
+
+  // Start reading the file as plain text
+  reader.readAsText(selectedFile);
+});
+
+resetBtn.addEventListener('click', () => location.reload());
+</script>
+</body>
+</html>

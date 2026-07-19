@@ -1,0 +1,16 @@
+services:
+  web:
+    build: .
+    ports:
+      - "5000:5000"
+    volumes:
+      - .:/app
+      - /var/run/docker.sock:/var/run/docker.sock
+      # We need to make sure the paths used in 'docker run' inside the container
+      # map to the SAME absolute paths on the host if we want them to work seamlessly
+      # with the host's Docker daemon. 
+      # Alternatively, we can use a dedicated volume for data/db.
+    environment:
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - HOST_PROJECT_PATH=${PWD}
+    privileged: true
