@@ -21,7 +21,8 @@ Genome Firewall is a real-time, explainable antibiotic resistance prediction sys
 
 - Docker installed and running.
 - Python 3.9+ environment.
-- Bakta database (light version) downloaded in `bakta_db/`.
+- An `OPENAI_API_KEY` (for the LLM-driven report synthesis).
+- Bakta database (light version) downloaded in `bakta_db/db-light/` (see setup step below — this is a **one-time** download).
 
 ## ⚙️ Installation & Setup
 
@@ -36,8 +37,31 @@ Genome Firewall is a real-time, explainable antibiotic resistance prediction sys
    pip install -r requirments.txt
    ```
 
-3. **Configure Environment**:
-   Ensure `HOST_PROJECT_PATH` is set if running in specific environments where Docker needs to map host paths accurately.
+3. **Configure the API key (`.env`)**:
+   The LLM synthesis step reads `OPENAI_API_KEY` from a `.env` file in the project root (loaded automatically via `python-dotenv`). Create it with:
+   ```bash
+   echo "OPENAI_API_KEY=sk-..." > .env
+   ```
+   > `.env` is git-ignored, so your key is never committed.
+
+4. **Download the Bakta database (one-time)**:
+   Bakta needs its own reference database to annotate genomes. This is a **one-time** download of several GB — once `bakta_db/db-light/` exists, you can skip this step on subsequent runs.
+   ```bash
+   docker run --rm \
+     -v "$(pwd)/bakta_db:/db" \
+     oschwengers/bakta \
+     bakta_db download --output /db --type light
+   ```
+   This creates `bakta_db/db-light/`, which is the path the app expects (see `src/bakta.py`).
+
+   > **Check it downloaded correctly**: confirm the directory exists and is non-empty before running a screening:
+   > ```bash
+   > ls -lh bakta_db/db-light/
+   > ```
+   > You should see the database files (e.g. `bakta.db`, `amrfinderplus-db/`, etc.). If the folder is missing or empty, re-run the download command above.
+
+5. **(Optional) Configure Docker host paths**:
+   Ensure `HOST_PROJECT_PATH` is set if running in environments where the Docker daemon needs to map host paths accurately (e.g. running the app itself inside a container). When using `docker-compose`, this is set automatically from `${PWD}`.
 
 ## 🏃 Running the Application
 
